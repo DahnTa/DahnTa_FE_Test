@@ -46,7 +46,8 @@ export default function App() {
   }, [gameState, isLoggedIn]);
 
   const initializeGame = () => {
-    const startDayIndex = Math.floor(Math.random() * (365 - 25));
+    // Start at least 10 days after day 0 to show 10-day history on Day 1
+    const startDayIndex = 10 + Math.floor(Math.random() * (365 - 25 - 10));
     const initialGame = {
       startDayIndex,
       currentDayOffset: 0,

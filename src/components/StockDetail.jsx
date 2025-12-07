@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,19 +9,124 @@ import {
   Minus,
 } from "lucide-react";
 import {
-  AreaChart,
-  Area,
+  ComposedChart,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   ReferenceLine,
+  Bar,
 } from "recharts";
 import { formatKRW, formatNumber, formatCurrency } from "../utils/formatters";
 import { MARKET_DATA } from "../utils/marketData";
 import { AI_PERSONAS } from "../utils/aiPersonas";
 import { getStoredAIAnalysis } from "../utils/aiTemplates";
+
+// Candlestick Custom Shape Component
+const Candlestick = (props) => {
+  const { x, y, width, height, payload } = props;
+  
+  if (!payload || payload.open === undefined) return null;
+  
+  const { open, close, high, low, prevClose } = payload;
+  // Compare close with previous day's close (if available, otherwise use open)
+  const comparePrice = prevClose !== undefined ? prevClose : open;
+  const isRising = close >= comparePrice;
+  const fill = isRising ? "#ef4444" : "#3b82f6"; // red : blue
+  const candleWidth = Math.max(width * 0.7, 2);
+  const centerX = x + width / 2;
+  
+  // Calculate positions
+  const maxPrice = Math.max(open, close);
+  const minPrice = Math.min(open, close);
+  const priceRange = high - low;
+  
+  if (priceRange === 0) return null;
+  
+  // Scale factor to convert price to y-position
+  const scale = height / priceRange;
+  const topY = y;
+  const bodyTop = topY + (high - maxPrice) * scale;
+  const bodyBottom = topY + (high - minPrice) * scale;
+  const bottomY = topY + (high - low) * scale;
+  const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
+  
+  return (
+    <g>
+      {/* High-Low line (wick) */}
+      <line
+        x1={centerX}
+        y1={topY}
+        x2={centerX}
+        y2={bottomY}
+        stroke={fill}
+        strokeWidth={1}
+      />
+      {/* Body rectangle */}
+      <rect
+        x={centerX - candleWidth / 2}
+        y={bodyTop}
+        width={candleWidth}
+        height={bodyHeight}
+        fill={fill}
+        stroke={fill}
+        strokeWidth={1}
+      />
+    </g>
+  );
+};
+
+// Custom tooltip for candlestick
+const CustomTooltip = ({ active, payload, theme }) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    const changeAmount = data.prevClose !== undefined ? data.close - data.prevClose : data.close - data.open;
+    const changePercent = data.prevClose !== undefined ? ((data.close - data.prevClose) / data.prevClose * 100) : 0;
+    const isPositive = changeAmount >= 0;
+    
+    return (
+      <div
+        style={{
+          backgroundColor: theme.tooltipBg,
+          border: `1px solid ${theme.tooltipBorder}`,
+          borderRadius: "8px",
+          padding: "12px",
+          color: theme.tooltipText,
+        }}
+      >
+        <p style={{ color: theme.chartText, marginBottom: "8px", fontSize: "12px", fontWeight: "bold" }}>
+          {data.day}
+        </p>
+        <p style={{ fontSize: "11px", margin: "2px 0" }}>
+          시가: <strong>{formatKRW(data.open)}</strong>
+        </p>
+        <p style={{ fontSize: "11px", margin: "2px 0" }}>
+          고가: <strong style={{ color: "#ef4444" }}>{formatKRW(data.high)}</strong>
+        </p>
+        <p style={{ fontSize: "11px", margin: "2px 0" }}>
+          저가: <strong style={{ color: "#3b82f6" }}>{formatKRW(data.low)}</strong>
+        </p>
+        <p style={{ fontSize: "11px", margin: "2px 0" }}>
+          종가: <strong>{formatKRW(data.close)}</strong>
+        </p>
+        {data.prevClose !== undefined && (
+          <p style={{ 
+            fontSize: "11px", 
+            margin: "6px 0 0 0", 
+            paddingTop: "6px", 
+            borderTop: "1px solid " + theme.tooltipBorder,
+            color: isPositive ? "#ef4444" : "#3b82f6",
+            fontWeight: "bold"
+          }}>
+            전일 대비: {isPositive ? "+" : ""}{formatKRW(changeAmount)} ({isPositive ? "+" : ""}{changePercent.toFixed(2)}%)
+          </p>
+        )}
+      </div>
+    );
+  }
+  return null;
+};
 
 const StockDetail = ({
   stockId,
@@ -80,22 +185,56 @@ const StockDetail = ({
       btnText: "text-slate-800",
     };
 
-  // Show 10 days history + current progress
-  const historyDays = 10;
+  // Show 10 days history (D-10 to D-1) + current progress, excluding D0
+  const historyDays = 11; // Need 11 days back to get D-10
   const startDataIndex = Math.max(0, gameState.startDayIndex - historyDays);
   const endDataIndex = currentIdx + 1;
 
-  const chartData = stock.prices
-    .slice(startDataIndex, endDataIndex)
-    .map((price, idx) => {
-      const realIdx = startDataIndex + idx;
-      const dayNum = realIdx - gameState.startDayIndex + 1;
-      return {
-        day: dayNum > 0 ? `Day ${dayNum}` : `D${dayNum}`, // D0, D-1... for history
-        price: price,
-        isHistory: dayNum <= 0,
-      };
-    });
+  // Generate OHLC data from price history with memoization to prevent regeneration on every render
+  const chartData = useMemo(() => {
+    // Seeded random function for consistent results
+    const seededRandom = (seed) => {
+      const x = Math.sin(seed) * 10000;
+      return x - Math.floor(x);
+    };
+
+    const priceSlice = stock.prices.slice(startDataIndex, endDataIndex);
+    
+    return priceSlice
+      .map((closePrice, idx) => {
+        const realIdx = startDataIndex + idx;
+        const dayNum = realIdx - gameState.startDayIndex + 1;
+        
+        // Get previous day's close price
+        const prevClose = idx > 0 ? priceSlice[idx - 1] : (realIdx > 0 ? stock.prices[realIdx - 1] : undefined);
+        
+        // Generate realistic OHLC from close price using seeded random
+        const volatility = stock.volatility || 0.02;
+        const variation = closePrice * volatility * 0.5;
+        
+        // Use realIdx as seed for consistent random values
+        const seed1 = realIdx * 1000 + stockId.charCodeAt(1);
+        const seed2 = realIdx * 2000 + stockId.charCodeAt(1);
+        const seed3 = realIdx * 3000 + stockId.charCodeAt(1);
+        
+        // Create OHLC pattern with seeded randomness
+        const open = Math.floor(closePrice + (seededRandom(seed1) - 0.5) * variation);
+        const high = Math.floor(Math.max(open, closePrice) + seededRandom(seed2) * variation);
+        const low = Math.floor(Math.min(open, closePrice) - seededRandom(seed3) * variation);
+        
+        return {
+          day: dayNum > 0 ? `Day ${dayNum}` : `D${dayNum}`,
+          open: Math.max(100, open),
+          high: Math.max(100, high),
+          low: Math.max(100, low),
+          close: closePrice,
+          prevClose: prevClose,
+          isHistory: dayNum <= 0,
+          dayNum: dayNum,
+        };
+      })
+      .filter(data => data.dayNum !== 0); // Exclude D0
+  }, [stock.prices, stock.volatility, stockId, startDataIndex, endDataIndex, gameState.startDayIndex]);
 
   const myStock = gameState.portfolio[stockId];
   const myQty = myStock ? myStock.quantity : 0;
@@ -130,7 +269,8 @@ const StockDetail = ({
 
     // 사전 저장된 백엔드 분석을 가져오는 동작을 모사
     setTimeout(() => {
-      const analysis = getStoredAIAnalysis(persona, stock.id, stock.name);
+      const currentDay = gameState.currentDayOffset + 1; // Current game day
+      const analysis = getStoredAIAnalysis(persona, stock.id, stock.name, currentDay);
       setAiAnalysis(analysis);
       setIsAnalyzing(false);
     }, 800);
@@ -139,6 +279,11 @@ const StockDetail = ({
   const incrementAmount = () =>
     setAmount((prev) => Math.min(prev + 1, maxAmount));
   const decrementAmount = () => setAmount((prev) => Math.max(1, prev - 1));
+
+  // Reset AI analysis when day changes
+  useEffect(() => {
+    setAiAnalysis(null);
+  }, [gameState.currentDayOffset]);
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto h-full flex flex-col pb-24">
@@ -164,11 +309,11 @@ const StockDetail = ({
         </button>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 items-stretch">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Chart Section - Main Column */}
         <div className="flex-1 space-y-6">
           <div
-            className={`${theme.cardBg} p-4 md:p-6 rounded-2xl border ${theme.cardBorder} shadow-sm min-h-[400px] md:min-h-[500px] flex flex-col`}
+            className={`${theme.cardBg} p-4 md:p-6 rounded-2xl border ${theme.cardBorder} shadow-sm flex flex-col`}
           >
             <div className="flex justify-between items-end mb-6">
               <div>
@@ -201,29 +346,27 @@ const StockDetail = ({
             </div>
 
             {/* Fixed height container for Recharts to fallback correctly */}
-            <div className="w-full h-[300px] md:h-[350px]">
+            <div className="w-full h-[240px] md:h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData}>
-                  <defs>
-                    <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="5%"
-                        stopColor={changeRate >= 0 ? "#ef4444" : "#3b82f6"}
-                        stopOpacity={0.3}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor={changeRate >= 0 ? "#ef4444" : "#3b82f6"}
-                        stopOpacity={0}
-                      />
-                    </linearGradient>
-                  </defs>
+                <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     stroke={theme.chartGrid}
                     vertical={false}
+                    strokeOpacity={0.3}
                   />
-                  <ReferenceLine x="Day 1" stroke={theme.chartText} strokeDasharray="3 3" label={{ value: "START", fill: theme.chartText, fontSize: 10, position: 'insideTopRight' }} />
+                  <ReferenceLine 
+                    x="Day 1" 
+                    stroke={theme.chartText} 
+                    strokeDasharray="3 3" 
+                    strokeOpacity={0.5}
+                    label={{ 
+                      value: "START", 
+                      fill: theme.chartText, 
+                      fontSize: 10, 
+                      position: 'insideTopRight' 
+                    }} 
+                  />
                   <XAxis
                     dataKey="day"
                     stroke={theme.chartText}
@@ -238,33 +381,17 @@ const StockDetail = ({
                     stroke={theme.chartText}
                     width={60}
                     tickFormatter={(val) => val.toLocaleString()}
-                    tick={{ fill: theme.chartText, fontSize: 12 }}
+                    tick={{ fill: theme.chartText, fontSize: 11 }}
                     tickLine={false}
                     axisLine={false}
                   />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: theme.tooltipBg,
-                      border: `1px solid ${theme.tooltipBorder}`,
-                      borderRadius: "8px",
-                      color: theme.tooltipText,
-                    }}
-                    itemStyle={{ color: theme.tooltipText }}
-                    labelStyle={{
-                      color: theme.chartText,
-                      marginBottom: "0.5rem",
-                    }}
+                  <Tooltip content={<CustomTooltip theme={theme} />} />
+                  <Bar
+                    dataKey="high"
+                    shape={<Candlestick />}
+                    isAnimationActive={false}
                   />
-                  <Area
-                    type="monotone"
-                    dataKey="price"
-                    stroke={changeRate >= 0 ? "#ef4444" : "#3b82f6"}
-                    strokeWidth={3}
-                    fill="url(#chartGradient)"
-                    dot={chartData.length === 1 ? { r: 4 } : false}
-                    animationDuration={500}
-                  />
-                </AreaChart>
+                </ComposedChart>
               </ResponsiveContainer>
             </div>
           </div>
@@ -353,7 +480,7 @@ const StockDetail = ({
         {/* Order Panel - Right Column */}
         <div className="lg:w-[350px] space-y-6">
           <div
-            className={`${theme.cardBg} p-6 rounded-2xl border ${theme.cardBorder} flex flex-col shadow-xl h-fit sticky top-24`}
+            className={`${theme.cardBg} p-4 md:p-6 rounded-2xl border ${theme.cardBorder} flex flex-col shadow-xl h-fit sticky top-24`}
           >
             <h3 className={`text-xl font-bold mb-6 ${theme.textMain}`}>
               주문하기

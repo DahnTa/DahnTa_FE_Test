@@ -97,10 +97,10 @@ const Header = ({
           </button>
 
           <div
-            className="flex items-center gap-2 cursor-pointer"
+            className="flex items-center gap-2 cursor-pointer overflow-visible"
             onClick={() => setPage("dashboard")}
           >
-            <h1 className="text-xl md:text-2xl font-black italic tracking-tighter bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent hover:opacity-80 transition-opacity">
+            <h1 className="text-xl md:text-2xl font-black italic tracking-tighter bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent hover:opacity-80 transition-opacity py-1 pr-1 leading-none overflow-visible">
               StockSim
             </h1>
             <span
@@ -173,10 +173,10 @@ const Header = ({
                   className="text-indigo-500 mr-1 md:mr-2 group-hover:text-blue-500 transition-colors hidden sm:block"
                 />
                 <div className="flex items-baseline gap-1">
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-500 text-[10px] md:text-xs font-black mr-0.5 md:mr-1">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-500 text-[10px] md:text-xs font-black mr-0.5 md:mr-1 pb-0.5 leading-tight">
                     DAY
                   </span>
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-500 font-black font-mono text-lg md:text-xl tracking-tight">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-500 font-black font-mono text-lg md:text-xl tracking-tight pb-0.5 leading-tight">
                     {gameState.currentDayOffset + 1}
                   </span>
                   <span

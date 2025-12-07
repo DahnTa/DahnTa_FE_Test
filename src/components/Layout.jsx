@@ -157,38 +157,38 @@ const Layout = ({
               <div className="space-y-6">
                 <div>
                   <h3
-                    className={`text-xs font-bold ${theme.textSub} uppercase tracking-wider mb-3 flex items-center gap-2`}
+                    className={`text-sm font-bold ${theme.textSub} uppercase tracking-wider mb-4 flex items-center gap-2`}
                   >
-                    <PieChart size={14} className="text-blue-500" /> 자산 현황
+                    <PieChart size={16} className="text-blue-500" /> 자산 현황
                   </h3>
                   <div
-                    className={`${theme.cardBg} p-5 rounded-2xl border ${theme.cardBorder} shadow-sm`}
+                    className={`${theme.cardBg} p-6 rounded-2xl border ${theme.cardBorder} shadow-sm`}
                   >
-                    <p className={`${theme.textSub} text-xs font-medium mb-1`}>
+                    <p className={`${theme.textSub} text-sm font-medium mb-2`}>
                       총 평가 자산
                     </p>
                     <p
-                      className={`text-3xl font-black font-mono tracking-tight ${
+                      className={`text-4xl font-black font-mono tracking-tight ${
                         assets.profit >= 0 ? "text-red-500" : "text-blue-500"
                       }`}
                     >
                       {formatCurrency(assets.total)}
                     </p>
                     <div
-                      className={`flex justify-between text-sm mt-3 pt-3 border-t ${theme.cardBorder}`}
+                      className={`flex justify-between items-center mt-4 pt-4 border-t ${theme.cardBorder}`}
                     >
                       <span
                         className={`${
                           assets.profit >= 0 ? "text-red-500" : "text-blue-500"
-                        } font-bold ${
+                        } font-bold text-base ${
                           isDarkMode ? "bg-slate-950/50" : "bg-slate-200/50"
-                        } px-2 py-1 rounded`}
+                        } px-3 py-1.5 rounded`}
                       >
                         {assets.profit >= 0 ? "+" : ""}
                         {assets.profitRate.toFixed(2)}%
                       </span>
                       <span
-                        className={`${theme.textSub} text-xs flex items-center`}
+                        className={`${theme.textSub} text-sm flex items-center font-mono`}
                       >
                         {assets.profit > 0 ? "+" : ""}
                         {formatCurrency(assets.profit)}
@@ -197,31 +197,31 @@ const Layout = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   <div
-                    className={`${theme.subCardBg} p-3 rounded-xl border ${theme.cardBorder}`}
+                    className={`${theme.subCardBg} p-4 rounded-xl border ${theme.cardBorder}`}
                   >
                     <p
-                      className={`${theme.textSub} text-[10px] font-bold uppercase mb-1`}
+                      className={`${theme.textSub} text-xs font-bold uppercase mb-2`}
                     >
                       보유 현금
                     </p>
                     <p
-                      className={`font-mono text-sm font-bold ${theme.textMain}`}
+                      className={`font-mono text-base font-bold ${theme.textMain}`}
                     >
                       {formatCurrency(assets.cash)}
                     </p>
                   </div>
                   <div
-                    className={`${theme.subCardBg} p-3 rounded-xl border ${theme.cardBorder}`}
+                    className={`${theme.subCardBg} p-4 rounded-xl border ${theme.cardBorder}`}
                   >
                     <p
-                      className={`${theme.textSub} text-[10px] font-bold uppercase mb-1`}
+                      className={`${theme.textSub} text-xs font-bold uppercase mb-2`}
                     >
                       주식 평가금
                     </p>
                     <p
-                      className={`font-mono text-sm font-bold ${theme.textMain}`}
+                      className={`font-mono text-base font-bold ${theme.textMain}`}
                     >
                       {formatCurrency(assets.stockValue)}
                     </p>
@@ -230,18 +230,18 @@ const Layout = ({
 
                 <div className="mt-6">
                   <h3
-                    className={`text-xs font-bold ${theme.textSub} uppercase tracking-wider mb-3 flex items-center gap-2`}
+                    className={`text-sm font-bold ${theme.textSub} uppercase tracking-wider mb-4 flex items-center gap-2`}
                   >
-                    <Briefcase size={14} className="text-indigo-500" /> 보유 종목
+                    <Briefcase size={16} className="text-indigo-500" /> 보유 종목
                   </h3>
                   {Object.keys(gameState.portfolio).length === 0 ? (
                     <div
-                      className={`text-xs ${theme.textSub} text-center py-8 ${theme.subCardBg} rounded-xl border ${theme.cardBorder} border-dashed`}
+                      className={`text-sm ${theme.textSub} text-center py-10 ${theme.subCardBg} rounded-xl border ${theme.cardBorder} border-dashed`}
                     >
                       보유 중인 주식이 없습니다.
                     </div>
                   ) : (
-                    <ul className="space-y-2">
+                    <ul className="space-y-3">
                       {Object.entries(gameState.portfolio).map(
                         ([sid, data]) => {
                           const stock = MARKET_DATA[sid];
@@ -255,23 +255,23 @@ const Layout = ({
                           return (
                             <li
                               key={sid}
-                              className={`flex justify-between items-center text-sm ${theme.subCardBg} p-3 rounded-lg border ${theme.cardBorder} hover:border-blue-400 transition-colors`}
+                              className={`flex justify-between items-center ${theme.subCardBg} p-4 rounded-lg border ${theme.cardBorder} hover:border-blue-400 transition-colors`}
                             >
                               <div className="overflow-hidden">
                                 <span
-                                  className={`block truncate font-bold ${theme.textMain} text-sm`}
+                                  className={`block truncate font-bold ${theme.textMain} text-base`}
                                 >
                                   {stock.name}
                                 </span>
                                 <span
-                                  className={`text-[10px] ${theme.textSub} font-mono font-bold tracking-wider`}
+                                  className={`text-xs ${theme.textSub} font-mono font-bold tracking-wider`}
                                 >
                                   {stock.ticker} · {data.quantity}주
                                 </span>
                               </div>
                               <div className="text-right">
                                 <span
-                                  className={`block font-bold text-xs ${
+                                  className={`block font-bold text-sm ${
                                     ret >= 0 ? "text-red-500" : "text-blue-500"
                                   }`}
                                 >
@@ -295,33 +295,33 @@ const Layout = ({
           </div>
 
           <div
-            className={`p-4 border-t ${theme.sidebarBorder} ${theme.sidebarBg}`}
+            className={`p-5 border-t ${theme.sidebarBorder} ${theme.sidebarBg}`}
           >
             {gameState && !gameState.isGameOver && (
               <button
                 onClick={onNextDay}
                 disabled={isProcessing}
-                className={`w-full bg-blue-600 hover:bg-blue-500 ${theme.buttonDisabled} text-white font-bold py-4 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-900/20 group`}
+                className={`w-full bg-blue-600 hover:bg-blue-500 ${theme.buttonDisabled} text-white font-bold py-5 px-5 rounded-xl flex items-center justify-center gap-3 transition-all shadow-lg shadow-blue-900/20 group`}
               >
                 {isProcessing ? (
-                  <Loader2 className="animate-spin" size={20} />
+                  <Loader2 className="animate-spin" size={22} />
                 ) : (
                   <PlayCircle
-                    size={20}
+                    size={22}
                     className="group-hover:scale-110 transition-transform"
                   />
                 )}
-                <span className="text-lg">다음 날 진행</span>
+                <span className="text-xl">다음 날 진행</span>
               </button>
             )}
 
             {gameState && gameState.isGameOver && (
               <button
                 onClick={onReset}
-                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-4 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-purple-900/20"
+                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-5 px-5 rounded-xl flex items-center justify-center gap-3 transition-all shadow-lg shadow-purple-900/20"
               >
-                <RefreshCw size={20} />
-                <span className="text-lg">새 게임 시작</span>
+                <RefreshCw size={22} />
+                <span className="text-xl">새 게임 시작</span>
               </button>
             )}
           </div>
